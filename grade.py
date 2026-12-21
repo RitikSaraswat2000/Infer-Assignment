@@ -14,7 +14,7 @@ from dotenv import load_dotenv
 
 from retail.env import load_tasks
 from retail.grader import grade
-from retail.recorder import RUNS_DIR, load_timeline
+from retail.recorder import RUNS_DIR, latency_summary, load_timeline
 
 
 def grade_dir(run_dir: Path) -> dict | None:
@@ -22,6 +22,7 @@ def grade_dir(run_dir: Path) -> dict | None:
     if meta.get("task_id") is None:
         return None
     result = grade(load_tasks()[meta["task_id"]], load_timeline(run_dir))
+    result["latency"] = latency_summary(run_dir)
     (run_dir / "result.json").write_text(json.dumps(result, indent=2))
     return {**result, "model": meta["model"], "run": run_dir.name}
 
@@ -48,6 +49,9 @@ def main() -> None:
             f"| auth-first {diag['authenticated_first']} "
             f"| unconfirmed writes {diag['writes_without_confirmation_heuristic'] or '-'}"
         )
+        lat = (r.get("latency") or {}).get("user_end_to_agent_speech_s")
+        if lat:
+            print(f"      latency (user stops -> agent speaks): median {lat['median']}s, max {lat['max']}s over {lat['n']} turns")
         if not r["db"]["pass"]:
             print(f"      differs: {', '.join(r['db']['differs'])}")
 
