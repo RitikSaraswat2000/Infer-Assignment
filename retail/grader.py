@@ -110,7 +110,7 @@ def diagnostics(timeline: list[dict[str, Any]]) -> dict[str, Any]:
             last_user = e["text"]
         elif e["kind"] == "message" and e["role"] == "assistant":
             pass
-        elif e["kind"] == "tool" and e["name"] in WRITE_TOOLS:
+        elif e["kind"] == "tool" and e["name"] in WRITE_TOOLS and e.get("ok"):  # refused calls change nothing
             if not CONFIRM_RE.search(last_user):
                 unconfirmed_writes.append(e["name"])
             last_user = ""  # a confirmation covers one write
